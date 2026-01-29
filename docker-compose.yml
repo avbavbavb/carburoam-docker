@@ -1,0 +1,53 @@
+services:
+  carburoam:
+    container_name: carburoam
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # Streamlit default port
+    ports:
+      - "8501:8501"
+
+    # Keep secrets out of the compose file
+    env_file:
+      - .env
+
+    environment:
+      # Streamlit hardening / correctness behind Docker
+      STREAMLIT_SERVER_ADDRESS: "0.0.0.0"
+      STREAMLIT_SERVER_PORT: "8501"
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+
+      # Optional, but helps keep writable paths predictable
+      HOME: "/home/app"
+
+    # Persist DB + ETL state/logs across restarts.
+    # The app uses sqlite:///db.sqlite3 and writes pid.txt/lastjob.txt
+    # + outputs/*.txt
+    # in the working directory. :contentReference[oaicite:1]{index=1}
+    # TODO: fill the volumes entry, there are two
+    volumes:
+        <TODO>
+
+    # We create symlinks into /app so the app can keep using its default
+    # relative paths.
+    # TODO fill entrypoint
+    entrypoint: [TODO]
+    # TODO: fill command
+    command: ["streamlit", TODO, TODO]
+
+    # DevSecOps-ish container hardening (won't break normal Streamlit usage)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+    # Basic healthcheck (Streamlit serves HTTP on /)
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8501/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
